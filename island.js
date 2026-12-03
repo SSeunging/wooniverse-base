@@ -340,6 +340,43 @@ for(const face of faces){
 
 let theta=0,tilt=.47,scale,cx,cy0,w,h,W,H,bx,by,bz,ratio,ids,grab,pending=false,tween
 let gpu=null,ctx,img,buf,depth,dirty=true
+const sky=document.getElementById('panorama'),map=document.getElementById('map')
+const spin=document.getElementById('spin'),motion=matchMedia('(prefers-reduced-motion: reduce)')
+const portrait=matchMedia('(max-aspect-ratio:1/1)')
+let period=1,skyHeight=1,auto=false,lastTurn=null,spinTimer
+function sizeSky(){
+ const mh=map.clientHeight
+ skyHeight=Math.ceil(Math.max(mh*1.09,w*(portrait.matches?1.40:9/16)))
+ // One texture spans one revolution. Integer pixel widths prevent a wrap seam.
+ period=Math.round(skyHeight*(portrait.matches?45/16:16/3))
+ sky.style.setProperty('--period',period+'px')
+ sky.style.setProperty('--sky-height',skyHeight+'px')
+}
+function moveSky(){
+ const turns=theta/TAU
+ const x=(turns-Math.round(turns))*period
+ const y=(.47-tilt)*skyHeight*.20
+ sky.style.transform='translate3d(calc(-50% + '+x+'px),calc(-50% + '+y+'px),0)'
+}
+function restartSpin(delay=0){
+ clearTimeout(spinTimer)
+ lastTurn=null
+ if(auto&&!map.inert&&!map.hidden&&!document.hidden){
+  spinTimer=setTimeout(()=>{lastTurn=performance.now();request()},delay)
+ }
+}
+function setSpin(value,delay){
+ auto=value
+ spin.setAttribute('aria-pressed',String(auto))
+ spin.title=auto?'자동 회전 멈추기':'자동 회전 시작'
+ restartSpin(delay)
+}
+spin.onclick=()=>{tween=null;setSpin(!auto)}
+motion.addEventListener('change',e=>{if(e.matches)setSpin(false)})
+portrait.addEventListener('change',()=>{dirty=true;request()})
+document.addEventListener('visibilitychange',()=>restartSpin())
+document.addEventListener('close',()=>restartSpin(800),true)
+new MutationObserver(()=>restartSpin(2000)).observe(map,{attributes:true,attributeFilter:['hidden','inert']})
 const sizes=[],wires=pins.map((pin,i)=>{
  const line=document.createElement('i')
  line.className='wire'
@@ -349,7 +386,7 @@ const sizes=[],wires=pins.map((pin,i)=>{
 })
 function fallback(){
  // A WebGL canvas cannot be reused as a Canvas2D context.
- gpu=null
+ gpu=null;setSpin(false);spin.hidden=true
  const next=canvas.cloneNode(false)
  canvas.replaceWith(next);canvas=next
  canvas.dataset.renderer='canvas2d'
@@ -357,11 +394,26 @@ function fallback(){
  dirty=true;request()
 }
 try {gpu=window.makeGPU?.(canvas,faces,lamps,shadow,side)}catch{}
-if(gpu)canvas.addEventListener('webglcontextlost',fallback,{once:true})
+if(gpu){
+ canvas.addEventListener('webglcontextlost',fallback,{once:true})
+ setSpin(!motion.matches,2000)
+}
 else fallback()
 function project(p){return [cx+scale*dot(p,bx),cy0-scale*dot(p,by),dot(p,bz)]}
 function render(now){
  pending=false
+ if(map.hidden)return
+ if(auto&&lastTurn!==null){
+  if(document.hidden||map.inert||document.querySelector('dialog[open]'))lastTurn=null
+  else{
+   request()
+   const elapsed=now-lastTurn
+   // Slow idle orbit at about 30 fps. Manual input runs at the display rate.
+   if(elapsed<31&&!dirty)return
+   theta+=Math.min(55,Math.max(0,elapsed))*TAU/200000
+   lastTurn=now
+  }
+ }
  if(dirty){
   w=fx.clientWidth;h=fx.clientHeight
   if(!w||!h)return
@@ -369,6 +421,7 @@ function render(now){
   pins.forEach((p,i)=>sizes[i]=[p.offsetWidth,p.offsetHeight])
   scale=Math.min(w/11.9,(h-46)/8.44)
   cx=w/2;cy0=h/2+25
+  sizeSky()
   const cw=scale*14.6,ch=scale*10.2
   Object.assign(canvas.style,{width:cw+'px',height:ch+'px',left:(cx-cw/2)+'px',top:(cy0-ch/2)+'px'})
  }
@@ -384,6 +437,7 @@ function render(now){
  bx=[C(theta),0,-S(theta)]; bz=[S(theta)*C(tilt),S(tilt),C(theta)*C(tilt)];by=cross(bz,bx)
  if(gpu)gpu.draw(W,H,bx,by,bz,scale*ratio)
  else software()
+ moveSky()
  labels()
 }
 function software(){
@@ -457,6 +511,9 @@ function pickAt(e){
  return x<0||x>=W||y<0||y>=H?-1:gpu?gpu.pick(x,y):ids[y*W+x]
 }
 let hover=null
+// Freeze the view before selecting a moving building or dragging the scene.
+fx.parentElement.addEventListener('pointerdown',()=>{if(auto)setSpin(false)},true)
+fx.parentElement.addEventListener('focusin',()=>{if(auto)setSpin(false)})
 fx.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;fx.onpointerleave();tween=null;fx.setPointerCapture(e.pointerId);grab={x:e.clientX,y:e.clientY,theta,tilt,moved:false}}
 fx.onpointermove=e=>{
  if(!e.isPrimary)return
@@ -482,6 +539,7 @@ const resize=new ResizeObserver(()=>{dirty=true;request()})
 resize.observe(fx);pins.forEach(p=>resize.observe(p))
 request()
 return d=>{
+ if(auto)setSpin(false)
  const to=d?(tween?.to??theta)+d*TAU/16:Math.round(theta/TAU)*TAU,end=d?tilt:.47
  if(gpu&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
   tween={start:performance.now(),from:theta,to,up:tilt,end}

@@ -175,3 +175,23 @@ button.glass:hover{box-shadow:inset 0 0 0 1px #fff9;background:#313963!important
 #arrivalTitle{position:absolute;top:75%;width:100%;display:flex;align-items:center;justify-content:center;gap:.7em;font:bold clamp(14px,1.6vw,24px) Arial;letter-spacing:.3em;color:#fff4d6;text-shadow:0 2px 10px #201045}
 #skipFlight{position:absolute;right:3%;bottom:4%;padding:11px 19px;border:0;border-radius:24px;font-size:14px;backdrop-filter:none}
 
+/* A single composited strip, padded with half a viewport of the next turn
+   on each end. Changing the view only moves this layer. */
+#panorama{
+  position:absolute;pointer-events:none;left:50%;top:50%;
+  width:calc(100% + var(--period,0px) + 4px);height:var(--sky-height,100%);
+  transform:translate3d(-50%,-50%,0);will-change:transform;
+  background:url(panorama.webp) center / var(--period,0px) 100% repeat-x
+}
+@media(max-aspect-ratio:1/1){#panorama{background-image:url(panorama-mobile.webp)}}
+/* Keep sparkles away from the wrap point, and attach them to the sky. */
+#panorama .stars{position:absolute;inset:0 calc(100vw + 20px)}
+#spin{gap:7px;width:auto;padding:0 11px;min-width:32px;border-radius:20px;background:#d4caff18}
+#spin[aria-pressed=true]{color:#84eee1;background:#57dfcf26}
+#spin span{color:inherit}
+#spin i{width:10px;height:11px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#spin[aria-pressed=true] i{clip-path:none;background:linear-gradient(to right,currentColor 30%,transparent 30% 70%,currentColor 70%)}
+#spin:hover{box-shadow:inset 0 0 0 1px currentColor}
+@media(max-width:480px){.rotate>span{display:none}}
+.rotate{background:#10152bd9}
+

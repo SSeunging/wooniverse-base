@@ -6,7 +6,7 @@
 <meta name="description" content="우주에 떠 있는 물리 탐험 기지. 실험실 5곳에서 물리 법칙을 탐구하고 15개의 미션에 도전하세요.">
 <title>WOONIVERSE · 물리 탐험 기지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 10L9 26L16 12L21 23L31 4' fill='none' stroke='%23ffca65' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="base.css?v=3">
+<link rel="stylesheet" href="base.css?v=4">
 <script>
 if ((!location.hash || location.hash==='#base') && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
  let start=true
@@ -22,7 +22,7 @@ if ((!location.hash || location.hash==='#base') && !matchMedia('(prefers-reduced
 </head>
 <body>
 <main id="map">
-<div class="stars" aria-hidden="true"></div>
+<div id="panorama" aria-hidden="true"><div class="stars"></div></div>
 <header class="maphead">
 <div><div class="brand"><i class="insignia"><i class="insignia-star"></i></i> WOONIVERSE</div>
 <h1>물리 탐험 기지</h1><p>실험실을 탐험하고 미션의 별을 모아 보세요.</p></div>
@@ -53,6 +53,7 @@ if ((!location.hash || location.hash==='#base') && !matchMedia('(prefers-reduced
 <span><i data-icon="drag"></i>드래그하여 회전</span>
 <button id="reset" data-icon="reset" aria-label="처음 시점으로" title="처음 시점으로"></button>
 <button id="right" data-icon="right" aria-label="오른쪽으로 회전"></button>
+<button id="spin" aria-label="자동 회전" aria-pressed="false" title="자동 회전 전환"><i aria-hidden="true"></i><span>자동 회전</span></button>
 <button id="replay" title="입장 장면 다시 보기" aria-label="입장 장면 다시 보기">▷ <span>입장 장면</span></button></div>
 <nav id="dock" aria-label="실험실 선택"></nav>
 </footer></main>
@@ -79,7 +80,7 @@ if ((!location.hash || location.hash==='#base') && !matchMedia('(prefers-reduced
 <script src="impact.js"></script>
 <script src="light.js"></script>
 <script src="gpu.js?v=3"></script>
-<script src="island.js?v=3"></script>
+<script src="island.js?v=4"></script>
 <script src="guide.js"></script>
 <script src="base.js?v=3"></script>
 <script src="arrival.js?v=3"></script>
