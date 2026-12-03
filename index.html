@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101634">
+<meta name="description" content="우주에 떠 있는 물리 탐험 기지. 실험실 5곳에서 물리 법칙을 탐구하고 15개의 미션에 도전하세요.">
+<title>WOONIVERSE · 물리 탐험 기지</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 10L9 26L16 12L21 23L31 4' fill='none' stroke='%23ffca65' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="base.css">
+</head>
+<body>
+<main id="map">
+<div class="stars" aria-hidden="true"></div>
+<header class="maphead">
+<div><div class="brand"><i class="insignia"><i class="insignia-star"></i></i> WOONIVERSE</div>
+<h1>물리 탐험 기지</h1><p>실험실을 탐험하고 미션의 별을 모아 보세요.</p></div>
+<div class="tools">
+<button id="profile" class="glass" aria-label="내 탐험가 카드 열기">
+<svg viewBox="0 0 80 80" aria-hidden="true">
+<defs><linearGradient id="visor" x2=".3" y2="1"><stop stop-color="#5289be"/><stop offset=".56" stop-color="#171c46"/><stop offset="1" stop-color="#48376f"/></linearGradient></defs>
+<circle cx="40" cy="40" r="39" fill="#4c508a"/><circle cx="40" cy="40" r="35" fill="#292b5c"/>
+<g transform="rotate(-10 40 40)">
+<path d="M15 66Q17 50 40 50T65 66Q40 86 15 66" fill="#e7eafa"/><path d="M28 60v10m24-10v10" stroke="#6f88ba" stroke-width="4"/>
+<circle cx="40" cy="66" r="4" fill="#ffab50"/><rect x="10" y="31" width="60" height="18" rx="5" fill="#ffaf5e"/>
+<rect x="14" y="10" width="52" height="50" rx="24" fill="#b9cbe8"/><rect x="15" y="9" width="50" height="47" rx="22" fill="#fff"/>
+<rect x="20" y="21" width="40" height="30" rx="14" fill="url(#visor)"/>
+<path d="M25 31q2-5 8-6" fill="none" stroke="#cdf3ff" stroke-width="2.6" stroke-linecap="round"/>
+<path stroke="#86f5ff" stroke-linecap="round" stroke-width="3.8" d="M35 36v4m12-4v4"/></g>
+<path fill="#ffdf83" d="M65 6l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>
+<span class="cardbody"><span><b id="nickname"></b><i data-icon="edit"></i></span>
+<span><small id="rank"></small><strong id="total"></strong></span><span class="progress"><i></i></span></span></button>
+<div class="actions">
+<button id="record" class="glass"><i data-icon="book"></i>탐험 기록</button>
+<button id="sound" class="glass" aria-label="효과음 켜기"></button>
+<button id="full" class="glass" data-icon="full" aria-label="전체 화면 전환" title="전체 화면"></button>
+<button id="help" class="glass" data-icon="help" aria-label="이용 안내 및 교사용 가이드" title="이용 안내"></button>
+</div></div></header>
+<section id="scene" aria-label="3D 탐험 기지"><canvas id="world"></canvas><canvas id="fx"></canvas><div id="pins"></div></section>
+<footer class="foot">
+<div class="rotate"><button data-icon="left" id="left" aria-label="왼쪽으로 회전"></button>
+<span><i data-icon="drag"></i>드래그하여 회전</span>
+<button id="reset" data-icon="reset" aria-label="처음 시점으로" title="처음 시점으로"></button>
+<button id="right" data-icon="right" aria-label="오른쪽으로 회전"></button></div>
+<nav id="dock" aria-label="실험실 선택"></nav>
+</footer></main>
+<main id="activity" hidden><div class="labwrap">
+<header class="labhead"><button class="glass" id="back"><i data-icon="left"></i>기지로</button>
+<h2 id="labtitle"></h2><button class="glass" id="share" data-icon="share" title="실험 주소 복사" aria-label="실험 주소 복사"></button>
+<nav id="tabs" aria-label="실험과 미션"></nav></header>
+<div id="host"></div>
+<div id="success" hidden role="status"><b>★ 미션 성공!</b> <button id="advance"></button></div>
+</div></main>
+<dialog id="modal"><button id="dismiss" data-icon="exit" aria-label="닫기"></button><div id="contents"></div></dialog>
+<div id="toast" role="status"></div>
+<noscript>기지를 탐험하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+<script>window.labs={}</script>
+<script src="launch.js"></script>
+<script src="orbit.js"></script>
+<script src="wave.js"></script>
+<script src="impact.js"></script>
+<script src="light.js"></script>
+<script src="island.js"></script>
+<script src="guide.js"></script>
+<script src="base.js"></script>
+</body></html>
