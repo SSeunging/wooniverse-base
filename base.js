@@ -55,7 +55,7 @@ sites.forEach(([k,n,c],i)=>{
   if(list===pins)b.className='pin'
  }
 })
-for(let i=0;i<52;i++){
+for(let i=0;i<24;i++){
  let s=document.createElement('i'),w=5+Math.random()*10
  s.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;width:'+w+'px;height:'+w+'px;animation-delay:-'+Math.random()*5+'s'
  $('.stars').append(s)
@@ -88,7 +88,14 @@ function openSite(i){
 $('#profile').onclick=()=>{
  dialog('<form><h2>내 탐험가 카드</h2><p>별 3개를 모으면 연구원, 9개면 선임 연구원, 15개면 수석 연구원이 됩니다.</p><label>별명 (최대 12자)<input id="nameInput" autocomplete="off" maxlength="12"></label><p>이 브라우저에 한 명의 기록을 보관해요. 별명을 바꿔도 별과 메모는 유지돼요.</p><button class="primary">저장</button><button type="button" id="clear">기록 초기화</button></form>')
  const input=$('#nameInput');input.value=nickname
- body.querySelector('form').onsubmit=e=>{e.preventDefault();nickname=input.value.trim()||'우주 탐험가';save();update();modal.close()}
+ const renderer=$('#world').dataset.renderer==='webgl'?'WebGL':'호환 모드'
+ body.querySelector('form .primary').insertAdjacentHTML('beforebegin','<label class="flight-choice"><input type="checkbox" id="arrivalOn" checked>입장 장면 자동 재생</label><p style="font-size:12px;margin:4px 0">기기에서 동작 줄이기를 켜면 자동 재생을 건너뛰어요.<br>현재 기지 그래픽 · '+renderer+'</p>')
+ try{$('#arrivalOn').checked=localStorage.getItem('wooniverse.arrival')!=='off'}catch{}
+ body.querySelector('form').onsubmit=e=>{
+  e.preventDefault();nickname=input.value.trim()||'우주 탐험가'
+  try{localStorage.setItem('wooniverse.arrival',$('#arrivalOn').checked?'on':'off')}catch{}
+  save();update();modal.close()
+ }
  $('#clear').onclick=()=>{
   if(!confirm('별명과 별, 탐구 메모를 모두 지울까요? 되돌릴 수 없어요.'))return
   try{for(let j=0;j<3;j++)localStorage.removeItem('wooniverse.notes.v1.'+j);localStorage.removeItem(key);location.reload()}catch{notify('브라우저 저장소에 접근할 수 없어요.')}

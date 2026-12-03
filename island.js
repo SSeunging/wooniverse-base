@@ -338,34 +338,88 @@ for(const face of faces){
  face.bias=Math.max(.036,.024/Math.max(.18,Math.abs(dot(face.n,sun))))
 }
 
-let theta=0,tilt=.47,scale,cx,cy0,w,h,W,H,bx,by,bz,ratio,ids,grab,pending=false
-const ctx=canvas.getContext('2d'),g=fx.getContext('2d')
+let theta=0,tilt=.47,scale,cx,cy0,w,h,W,H,bx,by,bz,ratio,ids,grab,pending=false,tween
+let gpu=null,ctx,img,buf,depth,dirty=true
+const sizes=[],wires=pins.map((pin,i)=>{
+ const line=document.createElement('i')
+ line.className='wire'
+ line.style.color='#'+colors[i].toString(16)
+ pin.parentElement.prepend(line)
+ return line
+})
+function fallback(){
+ // A WebGL canvas cannot be reused as a Canvas2D context.
+ gpu=null
+ const next=canvas.cloneNode(false)
+ canvas.replaceWith(next);canvas=next
+ canvas.dataset.renderer='canvas2d'
+ ctx=canvas.getContext('2d')
+ dirty=true;request()
+}
+try {gpu=window.makeGPU?.(canvas,faces,lamps,shadow,side)}catch{}
+if(gpu)canvas.addEventListener('webglcontextlost',fallback,{once:true})
+else fallback()
 function project(p){return [cx+scale*dot(p,bx),cy0-scale*dot(p,by),dot(p,bz)]}
-function render(){
+function render(now){
  pending=false
- const rect=fx.getBoundingClientRect()
- w=rect.width;h=rect.height
- if(!w||!h)return
- scale=Math.min(w/11.9,(h-46)/8.44)
- cx=w/2;cy0=h/2+25
- ratio=grab?.moved?Math.min(1,57/scale):Math.min(2,130/scale)
- // a tightly cropped render target saves memory on wide monitors
- const cw=scale*14.6, ch=scale*10.2
- W=canvas.width=Math.round(cw*ratio);H=canvas.height=Math.round(ch*ratio)
- Object.assign(canvas.style,{width:cw+'px',height:ch+'px',left:(cx-cw/2)+'px',top:(cy0-ch/2)+'px'})
+ if(dirty){
+  w=fx.clientWidth;h=fx.clientHeight
+  if(!w||!h)return
+  dirty=false
+  pins.forEach((p,i)=>sizes[i]=[p.offsetWidth,p.offsetHeight])
+  scale=Math.min(w/11.9,(h-46)/8.44)
+  cx=w/2;cy0=h/2+25
+  const cw=scale*14.6,ch=scale*10.2
+  Object.assign(canvas.style,{width:cw+'px',height:ch+'px',left:(cx-cw/2)+'px',top:(cy0-ch/2)+'px'})
+ }
+ if(tween){
+  const u=Math.min(1,Math.max(0,(now-tween.start)/290)),t=1-(1-u)**3
+  theta=tween.from+t*(tween.to-tween.from)
+  tilt=tween.up+t*(tween.end-tween.up)
+  if(u<1)request();else tween=null
+ }
+ ratio=gpu?Math.min(2,Math.max(1.25,window.devicePixelRatio||1),105/scale):
+   grab?.moved?Math.min(1,48/scale):Math.min(2,125/scale)
+ W=Math.round(scale*14.6*ratio);H=Math.round(scale*10.2*ratio)
  bx=[C(theta),0,-S(theta)]; bz=[S(theta)*C(tilt),S(tilt),C(theta)*C(tilt)];by=cross(bz,bx)
- const img=ctx.createImageData(W,H),buf=new Uint32Array(img.data.buffer),depth=new Float32Array(buf.length).fill(-99)
- ids=new Int8Array(buf.length).fill(-1)
+ if(gpu)gpu.draw(W,H,bx,by,bz,scale*ratio)
+ else software()
+ labels()
+}
+function software(){
+ if(!img||canvas.width!==W||canvas.height!==H){
+  canvas.width=W;canvas.height=H
+  img=ctx.createImageData(W,H);buf=new Uint32Array(img.data.buffer)
+  depth=new Float32Array(buf.length); ids=new Int8Array(buf.length)
+ }else buf.fill(0)
+ depth.fill(-99);ids.fill(-1)
  const toPixel=p=>[W/2+scale*ratio*dot(p,bx),H/2-scale*ratio*dot(p,by),dot(p,bz)]
+ const pts=[[0,0,0],[0,0,0],[0,0,0]],s=scale*ratio
  for(const face of faces){
   const [a,b,c]=face.s
-  raster(face.v.map(toPixel),W,H,(i,z,u,v)=>{
-   if(z<=depth[i])return
-   depth[i]=z;ids[i]=face.id;buf[i]=face.c
-   if(face.lit)return
-   let t=1-u-v,x=(a[0]*t+b[0]*u+c[0]*v+.5)|0,y=(a[1]*t+b[1]*u+c[1]*v+.5)|0
-   if(shadow[y*side+x]>a[2]*t+b[2]*u+c[2]*v+face.bias)buf[i]=face.dim
-  })
+  for(let m=0;m<3;m++){
+   const p=face.v[m],v=pts[m]
+   v[0]=W/2+s*dot(p,bx);v[1]=H/2-s*dot(p,by);v[2]=dot(p,bz)
+  }
+  // Increment barycentric coordinates in-place. No per-triangle allocations.
+  const [l,m,n]=pts,x=l[0],y=l[1],X=m[0]-x,D=m[1]-y,E=n[0]-x,F=n[1]-y
+  const den=X*F-D*E;if(Math.abs(den)<.0001)continue
+  const minX=Math.max(0,Math.ceil(Math.min(x,m[0],n[0]))),maxX=Math.min(W-1,Math.floor(Math.max(x,m[0],n[0])))
+  const minY=Math.max(0,Math.ceil(Math.min(y,m[1],n[1]))),maxY=Math.min(H-1,Math.floor(Math.max(y,m[1],n[1])))
+  const du=F/den,dv=-D/den
+  for(let j=minY;j<=maxY;j++){
+   let u=((minX-x)*F-(j-y)*E)/den,v=((j-y)*X-(minX-x)*D)/den
+   for(let col=minX,i=j*W+minX;col<=maxX;col++,i++,u+=du,v+=dv){
+    const t=1-u-v
+    if(u< -1e-6||v< -1e-6||t< -1e-6)continue
+    const z=l[2]*t+m[2]*u+n[2]*v
+    if(z<=depth[i])continue
+    depth[i]=z;ids[i]=face.id;buf[i]=face.c
+    if(face.lit)continue
+    const sx=(a[0]*t+b[0]*u+c[0]*v+.5)|0,sy=(a[1]*t+b[1]*u+c[1]*v+.5)|0
+    if(shadow[sy*side+sx]>a[2]*t+b[2]*u+c[2]*v+face.bias)buf[i]=face.dim
+   }
+  }
  }
  ctx.putImageData(img,0,0)
  ctx.globalCompositeOperation='lighter'
@@ -378,45 +432,60 @@ function render(){
   ctx.fillStyle=grad;ctx.fillRect(x-rad,y-rad,rad*2,rad*2)
  }
  ctx.globalCompositeOperation='source-over'
- fx.width=w*2;fx.height=h*2;g.scale(2,2)
+}
+function labels(){
  const labels=spots.map(([x,z,t],i)=>{
-  const p=pins[i],dx=dot([x,0,z],bx),front=dot([x,0,z],bz)>1.1
-  const [u,v]=project([x,t+.06,z]),pw=p.offsetWidth,ph=p.offsetHeight
-  const off=front?Math.sign(dx||1)*Math.min(2.6*scale,pw*1.2):0
-  return {p,i,u,v,pw,ph,x:Math.max(pw/2+6,Math.min(w-pw/2-6,u+off)),y:Math.max(ph/2+6,v+(front?scale*.32:-ph/2-16))}
+  const p=pins[i],dx=dot([x,0,z],bx),front=Math.min(1,Math.max(0,(dot([x,0,z],bz)-.15)/1.55))
+  const [u,v]=project([x,t+.06,z]),[pw,ph]=sizes[i]
+  const shift=Math.tanh(dx*1.2)*front,off=shift*Math.min(2.6*scale,pw*1.2)
+  return {p,i,u,v,pw,ph,x:Math.max(pw/2+6,Math.min(w-pw/2-6,u+off)),y:Math.max(ph/2+6,v-(ph/2+16)*(1-Math.abs(shift))+scale*.32*Math.abs(shift))}
  }).sort((a,b)=>a.y-b.y)
  for(let k=0;k<labels.length;k++){
   let l=labels[k]
   for(let j=0;j<k;j++){let m=labels[j];if(Math.abs(l.x-m.x)<(l.pw+m.pw)/2+5&&Math.abs(l.y-m.y)<(l.ph+m.ph)/2+6)l.y=m.y+(l.ph+m.ph)/2+6}
   let {x,y,u,v,p,i}=l
-  p.style.left=x+'px';p.style.top=y+'px'
-  let color='#'+colors[i].toString(16)
-  g.shadowColor=color;g.shadowBlur=10;g.strokeStyle=color;g.lineWidth=1.4
-  g.beginPath();g.moveTo(u,v);g.lineTo(x,y);g.stroke()
-  g.beginPath();g.arc(u,v,3,0,TAU);g.fillStyle=color;g.fill()
+  p.style.translate=x+'px '+y+'px'
+  const line=wires[i]
+  line.style.transform='translate('+u+'px,'+v+'px) rotate('+Math.atan2(y-v,x-u)+'rad)'
+  line.style.setProperty('--length',Math.hypot(x-u,y-v)/128)
  }
 }
 function request(){if(!pending){requestAnimationFrame(render);pending=true}}
 function pickAt(e){
- if(!ids)return -1
+ if(!W||(!gpu&&!ids))return -1
  const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*W/r.width),y=Math.floor((e.clientY-r.top)*H/r.height)
- return x<0||x>=W?-1:ids[y*W+x]??-1
+ return x<0||x>=W||y<0||y>=H?-1:gpu?gpu.pick(x,y):ids[y*W+x]
 }
-fx.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;fx.setPointerCapture(e.pointerId);grab={x:e.clientX,y:e.clientY,theta,tilt,moved:false}}
+let hover=null
+fx.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;fx.onpointerleave();tween=null;fx.setPointerCapture(e.pointerId);grab={x:e.clientX,y:e.clientY,theta,tilt,moved:false}}
 fx.onpointermove=e=>{
  if(!e.isPrimary)return
- if(!grab){let j=pickAt(e);fx.style.cursor=j<0?'grab':'pointer';pins.forEach((p,i)=>p.classList.toggle('hovered',i===j));return}
+ if(!grab){
+  if(!hover)requestAnimationFrame(()=>{
+   if(!hover)return
+   const j=pickAt(hover);hover=null;fx.style.cursor=j<0?'grab':'pointer'
+   pins.forEach((p,i)=>p.classList.toggle('hovered',i===j))
+  })
+  hover=e;return
+ }
  let dx=e.clientX-grab.x,dy=e.clientY-grab.y
  if(Math.abs(dx)+Math.abs(dy)>5)grab.moved=true
  if(grab.moved){fx.style.cursor='grabbing';theta=grab.theta-dx/(scale*4);tilt=Math.min(.66,Math.max(.30,grab.tilt+dy*.003));request()}
 }
-fx.onpointerleave=()=>pins.forEach(p=>p.classList.remove('hovered'))
+fx.onpointerleave=()=>{hover=null;pins.forEach(p=>p.classList.remove('hovered'))}
 fx.onpointerup=e=>{
  if(!grab||!e.isPrimary)return
  let i=grab.moved?-1:pickAt(e);grab=null;fx.style.cursor='grab';if(i>=0)openSite(i);else request()
 }
 fx.onlostpointercapture=()=>{if(grab){grab=null;request()}}
-new ResizeObserver(request).observe(fx)
+const resize=new ResizeObserver(()=>{dirty=true;request()})
+resize.observe(fx);pins.forEach(p=>resize.observe(p))
 request()
-return d=>{theta=d?theta+d*TAU/16:0;if(!d)tilt=.47;request()}
+return d=>{
+ const to=d?(tween?.to??theta)+d*TAU/16:Math.round(theta/TAU)*TAU,end=d?tilt:.47
+ if(gpu&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  tween={start:performance.now(),from:theta,to,up:tilt,end}
+ else{theta=to;tilt=end}
+ request()
+}
 }

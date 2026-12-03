@@ -6,7 +6,19 @@
 <meta name="description" content="우주에 떠 있는 물리 탐험 기지. 실험실 5곳에서 물리 법칙을 탐구하고 15개의 미션에 도전하세요.">
 <title>WOONIVERSE · 물리 탐험 기지</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 10L9 26L16 12L21 23L31 4' fill='none' stroke='%23ffca65' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="base.css?v=2">
+<link rel="stylesheet" href="base.css?v=3">
+<script>
+if ((!location.hash || location.hash==='#base') && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+ let start=true
+ try {start=localStorage.getItem('wooniverse.arrival')!=='off'} catch {}
+ if(start) {
+  document.documentElement.classList.add('arriving')
+  const link=document.createElement('link')
+  link.rel='preload';link.as='image';link.href='cloud.webp';document.head.append(link)
+  window.arrivalGuard=setTimeout(()=>document.documentElement.classList.remove('arriving'),6000)
+ }
+}
+</script>
 </head>
 <body>
 <main id="map">
@@ -35,14 +47,21 @@
 <button id="full" class="glass" data-icon="full" aria-label="전체 화면 전환" title="전체 화면"></button>
 <button id="help" class="glass" data-icon="help" aria-label="이용 안내 및 교사용 가이드" title="이용 안내"></button>
 </div></div></header>
-<section id="scene" aria-label="3D 탐험 기지"><canvas id="world"></canvas><canvas id="fx"></canvas><div id="pins"></div></section>
+<section id="scene" aria-label="3D 탐험 기지"><canvas id="world"></canvas><div id="fx"></div><div id="pins"></div></section>
 <footer class="foot">
 <div class="rotate"><button data-icon="left" id="left" aria-label="왼쪽으로 회전"></button>
 <span><i data-icon="drag"></i>드래그하여 회전</span>
 <button id="reset" data-icon="reset" aria-label="처음 시점으로" title="처음 시점으로"></button>
-<button id="right" data-icon="right" aria-label="오른쪽으로 회전"></button></div>
+<button id="right" data-icon="right" aria-label="오른쪽으로 회전"></button>
+<button id="replay" title="입장 장면 다시 보기" aria-label="입장 장면 다시 보기">▷ <span>입장 장면</span></button></div>
 <nav id="dock" aria-label="실험실 선택"></nav>
 </footer></main>
+<aside id="flight" aria-label="기지 도착 장면">
+<div id="mist" aria-hidden="true"></div>
+<div id="clouds" aria-hidden="true"></div>
+<div id="arrivalTitle"><i class="insignia"><i class="insignia-star"></i></i> WOONIVERSE</div>
+<button id="skipFlight" class="glass">건너뛰기 ›</button>
+</aside>
 <main id="activity" hidden><div class="labwrap">
 <header class="labhead"><button class="glass" id="back"><i data-icon="left"></i>기지로</button>
 <h2 id="labtitle"></h2><button class="glass" id="share" data-icon="share" title="실험 주소 복사" aria-label="실험 주소 복사"></button>
@@ -59,7 +78,9 @@
 <script src="wave.js"></script>
 <script src="impact.js"></script>
 <script src="light.js"></script>
-<script src="island.js"></script>
+<script src="gpu.js?v=3"></script>
+<script src="island.js?v=3"></script>
 <script src="guide.js"></script>
-<script src="base.js"></script>
+<script src="base.js?v=3"></script>
+<script src="arrival.js?v=3"></script>
 </body></html>
